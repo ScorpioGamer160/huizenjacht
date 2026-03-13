@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huizenjacht</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f3;
+      --bg3: #eeede9;
+      --text: #1a1a18;
+      --text2: #6b6b66;
+      --text3: #9e9e99;
+      --border: rgba(0,0,0,0.10);
+      --border2: rgba(0,0,0,0.18);
+      --border3: rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font: -apple-system, 'Segoe UI', sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg2: #252523;
+        --bg3: #2e2e2b;
+        --text: #f0efe9;
+        --text2: #a0a09a;
+        --text3: #6b6b66;
+        --border: rgba(255,255,255,0.08);
+        --border2: rgba(255,255,255,0.14);
+        --border3: rgba(255,255,255,0.22);
+      }
+    }
+
+    body { font-family: var(--font); background: var(--bg2); color: var(--text); min-height: 100vh; }
+
+    .topbar {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border2);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-logo { font-size: 17px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .topbar-logo span { font-size: 20px; }
+    .topbar-right { display: flex; gap: 8px; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem; }
+
+    /* IMPORT BANNER */
+    .import-banner {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .import-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+    .import-text { font-size: 13px; color: var(--text2); line-height: 1.65; }
+    .import-text strong { color: var(--text); }
+
+    /* TOOLBAR */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
+    .view-toggle { display: flex; gap: 4px; }
+    .view-btn {
+      padding: 6px 13px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border2);
+      font-size: 13px;
+      cursor: pointer;
+      background: none;
+      color: var(--text2);
+      font-family: var(--font);
+      transition: all 0.12s;
+    }
+    .view-btn.active { background: var(--bg); color: var(--text); border-color: var(--border3); }
+    .view-btn:hover:not(.active) { background: var(--bg3); }
+
+    /* TABS */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .tab {
+      padding: 5px 12px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border2);
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--text2);
+      font-family: var(--font);
+      transition: all 0.12s;
+    }
+    .tab:hover { background: var(--bg2); }
+    .tab.active { color: var(--text); border-color: var(--border3); font-weight: 500; }
+    .tab .cnt { display: inline-block; background: var(--bg2); border-radius: 99px; padding: 0 6px; font-size: 11px; margin-left: 3px; color: var(--text3); }
+
+    /* GRID */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .card:hover { border-color: var(--border2); box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .card-img { width: 100%; height: 155px; background: var(--bg2); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .card-img img { width: 100%; height: 100%; object-fit: cover; }
+    .card-img-ph { font-size: 38px; opacity: 0.2; }
+    .sbadge { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+    .sbadge-abs { position: absolute; top: 8px; left: 8px; }
+    .s-bezichtigen { background: #E1F5EE; color: #0F6E56; }
+    .s-gepland { background: #E6F1FB; color: #185FA5; }
+    .s-interessant { background: #FAEEDA; color: #854F0B; }
+    .s-bod { background: #EEEDFE; color: #534AB7; }
+    .s-afgewezen { background: #FCEBEB; color: #A32D2D; }
+    .card-body { padding: .9rem; }
+    .card-adres { font-size: 15px; font-weight: 500; color: var(--text); }
+    .card-stad { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+    .card-prijs { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .tag { font-size: 11px; padding: 2px 7px; background: var(--bg2); border-radius: var(--radius-md); color: var(--text2); }
+    .stars-row { display: flex; gap: 2px; margin-bottom: 7px; }
+    .star { font-size: 14px; color: var(--border3); cursor: default; }
+    .star.on { color: #F0A020; }
+    .nota-preview { font-size: 12px; color: var(--text2); line-height: 1.5; border-left: 2px solid var(--border2); padding-left: 7px; font-style: italic; margin-bottom: 8px; }
+    .card-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* BUTTONS */
+    .btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border2);
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--text2);
+      font-family: var(--font);
+      transition: all 0.12s;
+    }
+    .btn:hover { background: var(--bg2); color: var(--text); }
+    .btn.primary { background: var(--text); color: var(--bg); border-color: transparent; }
+    .btn.primary:hover { opacity: 0.85; }
+    .btn.sm { font-size: 12px; padding: 4px 9px; }
+    .btn.danger { color: #A32D2D; border-color: #F7C1C1; }
+    .btn.danger:hover { background: #FCEBEB; }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200;
+    }
+    .modal {
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border2);
+      padding: 1.5rem;
+      width: 92%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 18px; font-weight: 500; margin-bottom: 1.25rem; }
+    .modal.wide { max-width: 580px; }
+    .fr { margin-bottom: .875rem; }
+    .fr label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 3px; }
+    .fr input, .fr select, .fr textarea {
+      width: 100%; padding: 8px 10px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+    .fr input:focus, .fr select:focus, .fr textarea:focus { outline: none; border-color: var(--border3); }
+    .fr textarea { resize: vertical; min-height: 75px; }
+    .fr2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+
+    /* DETAIL */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+    .di .lbl { font-size: 11px; color: var(--text2); margin-bottom: 1px; }
+    .di .val { font-size: 14px; font-weight: 500; }
+    .section-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .status-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* VERGELIJKING */
+    .vergelijk-outer { overflow-x: auto; border-radius: var(--radius-lg); border: 0.5px solid var(--border); }
+    .vergelijk-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg); }
+    .vergelijk-table th {
+      font-size: 11px; font-weight: 600; color: var(--text2);
+      text-transform: uppercase; letter-spacing: .05em;
+      padding: 10px 12px;
+      border-bottom: 0.5px solid var(--border2);
+      text-align: left;
+      background: var(--bg2);
+      white-space: nowrap;
+    }
+    .vergelijk-table th:first-child { min-width: 130px; position: sticky; left: 0; background: var(--bg2); z-index: 2; }
+    .vergelijk-table td { padding: 9px 12px; border-bottom: 0.5px solid var(--border); color: var(--text); vertical-align: top; min-width: 150px; }
+    .vergelijk-table td:first-child { font-size: 12px; color: var(--text2); font-weight: 500; position: sticky; left: 0; background: var(--bg); z-index: 1; }
+    .vergelijk-table tr:last-child td { border-bottom: none; }
+    .vergelijk-table tr:hover td { background: var(--bg2); }
+    .vergelijk-table tr:hover td:first-child { background: var(--bg2); }
+    .best { background: #E1F5EE; color: #0F6E56; font-weight: 500; border-radius: 4px; padding: 1px 6px; }
+    .worst { background: #FCEBEB; color: #A32D2D; border-radius: 4px; padding: 1px 6px; }
+    .nota-cell { font-size: 12px; color: var(--text2); font-style: italic; max-width: 200px; line-height: 1.4; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text2); margin-top: .75rem; }
+
+    /* EMPTY */
+    .empty { text-align: center; padding: 3.5rem 1rem; color: var(--text2); font-size: 14px; grid-column: 1/-1; }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.25; }
+
+    /* PHOTO */
+    .detail-photo { width: 100%; height: 190px; object-fit: cover; border-radius: var(--radius-md); margin-bottom: 1rem; }
+
+    @media (max-width: 500px) {
+      .fr2 { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo"><span>🏡</span> Huizenjacht</div>
+  <div class="topbar-right">
+    <button class="btn sm primary" onclick="openAdd()">+ Huis toevoegen</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="import-banner">
+    <div class="import-icon">💡</div>
+    <div class="import-text">
+      <strong>Automatisch importeren via Claude.ai:</strong>
+      Plak een Immoweb, Zimmo of Hebbes link in de chat bij Claude en schrijf erbij <em>"voeg dit huis toe aan mijn tracker"</em>.
+      Claude zoekt alle gegevens op en vult alles automatisch in voor je.
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="view-toggle">
+      <button class="view-btn active" id="vbtn-kaarten" onclick="setView('kaarten')">Kaarten</button>
+      <button class="view-btn" id="vbtn-vergelijking" onclick="setView('vergelijking')">Vergelijking</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div id="view-kaarten">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div id="view-vergelijking" style="display:none">
+    <div id="vergelijk-container"></div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div id="add-modal" style="display:none">
+  <div class="modal-bg" onclick="closeAdd(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2 id="modal-title">Nieuw huis toevoegen</h2>
+      <div class="fr"><label>Adres *</label><input id="f-adres" placeholder="Kerkstraat 12" /></div>
+      <div class="fr2">
+        <div class="fr"><label>Stad</label><input id="f-stad" placeholder="Mechelen" /></div>
+        <div class="fr"><label>Postcode</label><input id="f-postcode" placeholder="2800" /></div>
+      </div>
+      <div class="fr"><label>Vraagprijs</label><input id="f-prijs" placeholder="€ 295.000" /></div>
+      <div class="fr2">
+        <div class="fr"><label>Opp. wonen</label><input id="f-opp" placeholder="145 m²" /></div>
+        <div class="fr"><label>Grond</label><input id="f-grond" placeholder="320 m²" /></div>
+      </div>
+      <div class="fr2">
+        <div class="fr"><label>Slaapkamers</label><input id="f-slaap" placeholder="3" /></div>
+        <div class="fr"><label>Bouwjaar</label><input id="f-bouw" placeholder="1975" /></div>
+      </div>
+      <div class="fr2">
+        <div class="fr"><label>EPC label</label><input id="f-epc" placeholder="B" /></div>
+        <div class="fr"><label>EPC kWh/m²</label><input id="f-epcval" placeholder="180" /></div>
+      </div>
+      <div class="fr"><label>Link (Immoweb / Zimmo / Hebbes…)</label><input id="f-url" placeholder="https://www.immoweb.be/..." /></div>
+      <div class="fr"><label>Foto URL</label><input id="f-foto" placeholder="https://..." /></div>
+      <div class="fr"><label>Status</label>
+        <select id="f-status">
+          <option value="bezichtigen">Te bezichtigen</option>
+          <option value="gepland">Bezichtiging gepland</option>
+          <option value="interessant">Interessant</option>
+          <option value="bod">Bod gedaan</option>
+          <option value="afgewezen">Afgewezen</option>
+        </select>
+      </div>
+      <div class="fr"><label>Datum bezichtiging</label><input id="f-datum" type="date" /></div>
+      <div class="fr"><label>Notities</label><textarea id="f-nota" placeholder="Eerste indruk, aandachtspunten, vragen voor de makelaar…"></textarea></div>
+      <div class="modal-btns">
+        <button class="btn" onclick="closeAdd()">Annuleren</button>
+        <button class="btn primary" onclick="saveHuis()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div id="detail-modal" style="display:none">
+  <div class="modal-bg" onclick="closeDetail(event)">
+    <div class="modal wide" onclick="event.stopPropagation()" id="detail-content"></div>
+  </div>
+</div>
+
+<script>
+const SL = {
+  bezichtigen: 'Te bezichtigen',
+  gepland: 'Bezichtiging gepland',
+  interessant: 'Interessant',
+  bod: 'Bod gedaan',
+  afgewezen: 'Afgewezen'
+};
+const SO = ['bezichtigen', 'gepland', 'interessant', 'bod', 'afgewezen'];
+
+let huizen = [];
+let activeTab = 'alle';
+let currentView = 'kaarten';
+let editId = null;
+
+try { huizen = JSON.parse(localStorage.getItem('huizenjacht_v3') || '[]'); } catch(e) {}
+
+function save() {
+  try { localStorage.setItem('huizenjacht_v3', JSON.stringify(huizen)); } catch(e) {}
+}
+
+function numPrijs(p) {
+  if (!p) return null;
+  const n = parseInt(p.replace(/[^\d]/g, ''));
+  return isNaN(n) ? null : n;
+}
+function numEpc(v) {
+  if (!v) return null;
+  const n = parseInt(v);
+  return isNaN(n) ? null : n;
+}
+
+function renderStars(score, size, id) {
+  return Array.from({length: 5}, (_, i) => {
+    const onclick = id ? `onclick="setScore('${id}', ${i+1})"` : '';
+    const cursor = id ? 'cursor:pointer;' : '';
+    return `<span class="star ${i < (score||0) ? 'on' : ''}" style="font-size:${size||14}px;${cursor}" ${onclick}>★</span>`;
+  }).join('');
+}
+
+function render() {
+  const tabs = document.getElementById('tabs');
+  const counts = {};
+  SO.forEach(s => counts[s] = huizen.filter(h => h.status === s).length);
+
+  tabs.innerHTML =
+    `<button class="tab ${activeTab === 'alle' ? 'active' : ''}" onclick="setTab('alle')">Alle <span class="cnt">${huizen.length}</span></button>` +
+    SO.map(s => `<button class="tab ${activeTab === s ? 'active' : ''}" onclick="setTab('${s}')">${SL[s]} <span class="cnt">${counts[s]}</span></button>`).join('');
+
+  if (currentView === 'kaarten') renderKaarten();
+  else renderVergelijking();
+}
+
+function renderKaarten() {
+  const filtered = activeTab === 'alle' ? huizen : huizen.filter(h => h.status === activeTab);
+  const grid = document.getElementById('grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🏠</div>${activeTab === 'alle' ? 'Nog geen woningen toegevoegd.' : 'Geen woningen in deze categorie.'}</div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(h => {
+    const imgHtml = h.foto
+      ? `<img src="${escHtml(h.foto)}" alt="foto" onerror="this.style.display='none'" />`
+      : `<div class="card-img-ph">🏡</div>`;
+    const nota = h.nota ? `<div class="nota-preview">${escHtml(h.nota.substring(0, 90))}${h.nota.length > 90 ? '…' : ''}</div>` : '';
+    const stars = h.score ? `<div class="stars-row">${renderStars(h.score, 13)}</div>` : '';
+    return `<div class="card">
+      <div class="card-img">${imgHtml}<span class="sbadge s-${h.status} sbadge-abs">${SL[h.status]}</span></div>
+      <div class="card-body">
+        <div class="card-adres">${escHtml(h.adres)}</div>
+        <div class="card-stad">${escHtml([h.postcode, h.stad].filter(Boolean).join(' '))}</div>
+        <div class="card-prijs">${escHtml(h.prijs || '—')}</div>
+        <div class="tags">
+          ${h.opp ? `<span class="tag">${escHtml(h.opp)}</span>` : ''}
+          ${h.grond ? `<span class="tag">Grond: ${escHtml(h.grond)}</span>` : ''}
+          ${h.slaap ? `<span class="tag">${escHtml(h.slaap)} slpk</span>` : ''}
+          ${h.epc ? `<span class="tag">EPC ${escHtml(h.epc)}</span>` : ''}
+          ${h.datum ? `<span class="tag">📅 ${escHtml(h.datum)}</span>` : ''}
+        </div>
+        ${stars}${nota}
+        <div class="card-actions">
+          <button class="btn sm primary" onclick="openDetail('${h.id}')">Details</button>
+          <button class="btn sm" onclick="openEdit('${h.id}')">Bewerken</button>
+          <button class="btn sm danger" onclick="del('${h.id}')">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderVergelijking() {
+  const vc = document.getElementById('vergelijk-container');
+  const list = activeTab === 'alle' ? huizen : huizen.filter(h => h.status === activeTab);
+  if (!list.length) {
+    vc.innerHTML = `<div class="empty"><div class="empty-icon">📊</div>Geen woningen om te vergelijken.</div>`;
+    return;
+  }
+
+  const prijzen = list.map(h => numPrijs(h.prijs)).filter(n => n !== null);
+  const epcs = list.map(h => numEpc(h.epcval)).filter(n => n !== null);
+  const minP = prijzen.length ? Math.min(...prijzen) : null;
+  const maxP = prijzen.length ? Math.max(...prijzen) : null;
+  const minE = epcs.length ? Math.min(...epcs) : null;
+  const maxE = epcs.length ? Math.max(...epcs) : null;
+  const maxScore = list.reduce((a, h) => Math.max(a, h.score || 0), 0);
+  const topScoreCount = list.filter(h => h.score === maxScore && maxScore > 0).length;
+
+  const cols = list.map(h => {
+    const p = numPrijs(h.prijs);
+    const e = numEpc(h.epcval);
+    return {
+      h,
+      pClass: p !== null && prijzen.length > 1 ? (p === minP ? 'best' : p === maxP ? 'worst' : '') : '',
+      eClass: e !== null && epcs.length > 1 ? (e === minE ? 'best' : e === maxE ? 'worst' : '') : '',
+      sClass: (h.score === maxScore && maxScore > 0 && topScoreCount < list.length) ? 'best' : ''
+    };
+  });
+
+  const thCols = cols.map(({h}) =>
+    `<th><div style="font-weight:600;color:var(--text);font-size:12px;margin-bottom:2px;">${escHtml(h.adres)}</div><div style="font-size:11px;color:var(--text2);font-weight:400;">${escHtml([h.postcode, h.stad].filter(Boolean).join(' '))}</div></th>`
+  ).join('');
+
+  const row = (label, fn) => `<tr><td>${label}</td>${cols.map(fn).join('')}</tr>`;
+
+  const table = `
+    <div class="vergelijk-outer">
+      <table class="vergelijk-table">
+        <thead><tr><th>Eigenschap</th>${thCols}</tr></thead>
+        <tbody>
+          ${row('Status', ({h}) => `<td><span class="sbadge s-${h.status}">${SL[h.status]}</span></td>`)}
+          ${row('Vraagprijs', ({h, pClass}) => {
+            const p = numPrijs(h.prijs);
+            const disp = p ? '€ ' + p.toLocaleString('nl-BE') : (h.prijs || '—');
+            return `<td>${pClass ? `<span class="${pClass}">${disp}</span>` : disp}</td>`;
+          })}
+          ${row('Opp. wonen', ({h}) => `<td>${escHtml(h.opp || '—')}</td>`)}
+          ${row('Grond', ({h}) => `<td>${escHtml(h.grond || '—')}</td>`)}
+          ${row('Slaapkamers', ({h}) => `<td>${escHtml(h.slaap || '—')}</td>`)}
+          ${row('Bouwjaar', ({h}) => `<td>${escHtml(h.bouw || '—')}</td>`)}
+          ${row('EPC label', ({h}) => `<td>${escHtml(h.epc || '—')}</td>`)}
+          ${row('EPC kWh/m²', ({h, eClass}) => {
+            const e = numEpc(h.epcval);
+            const disp = e !== null ? String(e) : (h.epcval || '—');
+            return `<td>${eClass ? `<span class="${eClass}">${disp}</span>` : disp}</td>`;
+          })}
+          ${row('Bezichtiging', ({h}) => `<td>${escHtml(h.datum || '—')}</td>`)}
+          ${row('Beoordeling', ({h, sClass}) => `<td><span class="${sClass}" style="${sClass ? 'display:inline-block;' : ''}">${renderStars(h.score, 13)}</span></td>`)}
+          ${row('Notities', ({h}) => `<td class="nota-cell">${escHtml(h.nota || '—')}</td>`)}
+          ${row('Link', ({h}) => `<td>${h.url ? `<a href="${escHtml(h.url)}" target="_blank" rel="noopener" style="color:#185FA5;font-size:12px;">Bekijk advertentie →</a>` : '—'}</td>`)}
+        </tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><span class="best">Groen</span> = beste waarde</span>
+      <span><span class="worst">Rood</span> = hoogste/slechtste</span>
+    </div>`;
+
+  vc.innerHTML = table;
+}
+
+function setTab(t) { activeTab = t; render(); }
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('view-kaarten').style.display = v === 'kaarten' ? 'block' : 'none';
+  document.getElementById('view-vergelijking').style.display = v === 'vergelijking' ? 'block' : 'none';
+  document.getElementById('vbtn-kaarten').className = 'view-btn' + (v === 'kaarten' ? ' active' : '');
+  document.getElementById('vbtn-vergelijking').className = 'view-btn' + (v === 'vergelijking' ? ' active' : '');
+  render();
+}
+
+function openAdd() {
+  editId = null;
+  document.getElementById('modal-title').textContent = 'Nieuw huis toevoegen';
+  ['adres','stad','postcode','prijs','opp','grond','slaap','bouw','epc','epcval','url','foto','nota'].forEach(f => {
+    document.getElementById('f-' + f).value = '';
+  });
+  document.getElementById('f-datum').value = '';
+  document.getElementById('f-status').value = 'bezichtigen';
+  document.getElementById('add-modal').style.display = 'block';
+}
+
+function openEdit(id) {
+  const h = huizen.find(x => x.id === id);
+  if (!h) return;
+  editId = id;
+  document.getElementById('modal-title').textContent = 'Huis bewerken';
+  ['adres','stad','postcode','prijs','opp','grond','slaap','bouw','epc','epcval','url','foto','nota','datum'].forEach(f => {
+    document.getElementById('f-' + f).value = h[f] || '';
+  });
+  document.getElementById('f-status').value = h.status || 'bezichtigen';
+  document.getElementById('add-modal').style.display = 'block';
+}
+
+function closeAdd(e) {
+  if (!e || e.target.classList.contains('modal-bg')) document.getElementById('add-modal').style.display = 'none';
+}
+
+function saveHuis() {
+  const adres = document.getElementById('f-adres').value.trim();
+  if (!adres) { alert('Vul minstens een adres in.'); return; }
+  const data = {};
+  ['adres','stad','postcode','prijs','opp','grond','slaap','bouw','epc','epcval','url','foto','nota','datum'].forEach(f => {
+    data[f] = document.getElementById('f-' + f).value.trim();
+  });
+  data.status = document.getElementById('f-status').value;
+  if (editId) {
+    const i = huizen.findIndex(x => x.id === editId);
+    huizen[i] = { ...huizen[i], ...data };
+  } else {
+    data.id = Date.now().toString();
+    data.score = 0;
+    huizen.push(data);
+  }
+  save(); render();
+  document.getElementById('add-modal').style.display = 'none';
+}
+
+function del(id) {
+  if (!confirm('Dit huis verwijderen uit je tracker?')) return;
+  huizen = huizen.filter(h => h.id !== id);
+  save(); render();
+}
+
+function openDetail(id) {
+  const h = huizen.find(x => x.id === id);
+  if (!h) return;
+  const imgHtml = h.foto ? `<img class="detail-photo" src="${escHtml(h.foto)}" alt="foto" onerror="this.style.display='none'" />` : '';
+  const stars = renderStars(h.score, 22, id);
+  document.getElementById('detail-content').innerHTML = `
+    ${imgHtml}
+    <h2>${escHtml(h.adres)}</h2>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem;">${escHtml([h.postcode, h.stad].filter(Boolean).join(' '))}</p>
+
+    <div class="section-label">Gegevens</div>
+    <div class="detail-grid">
+      <div class="di"><div class="lbl">Prijs</div><div class="val">${escHtml(h.prijs || '—')}</div></div>
+      <div class="di"><div class="lbl">Opp. wonen</div><div class="val">${escHtml(h.opp || '—')}</div></div>
+      <div class="di"><div class="lbl">Grond</div><div class="val">${escHtml(h.grond || '—')}</div></div>
+      <div class="di"><div class="lbl">Slaapkamers</div><div class="val">${escHtml(h.slaap || '—')}</div></div>
+      <div class="di"><div class="lbl">Bouwjaar</div><div class="val">${escHtml(h.bouw || '—')}</div></div>
+      <div class="di"><div class="lbl">EPC</div><div class="val">${escHtml(h.epc || '—')}${h.epcval ? ' (' + escHtml(h.epcval) + ' kWh/m²)' : ''}</div></div>
+      <div class="di"><div class="lbl">Bezichtiging</div><div class="val">${escHtml(h.datum || '—')}</div></div>
+      <div class="di"><div class="lbl">Status</div><div class="val"><span class="sbadge s-${h.status}">${SL[h.status]}</span></div></div>
+    </div>
+
+    ${h.url ? `<div style="margin-bottom:1.25rem;"><div class="section-label">Link</div><a href="${escHtml(h.url)}" target="_blank" rel="noopener" style="color:#185FA5;font-size:13px;">Bekijk advertentie →</a></div>` : ''}
+
+    <div style="margin-bottom:1.25rem;">
+      <div class="section-label">Beoordeling</div>
+      <div style="display:flex;gap:4px;">${stars}</div>
+    </div>
+
+    <div style="margin-bottom:1.25rem;">
+      <div class="section-label">Status wijzigen</div>
+      <div class="status-btns">
+        ${SO.map(s => `<button class="btn sm ${h.status === s ? 'primary' : ''}" onclick="changeStatus('${id}','${s}')">${SL[s]}</button>`).join('')}
+      </div>
+    </div>
+
+    <div style="margin-bottom:1.25rem;">
+      <div class="section-label">Notities</div>
+      <textarea id="nota-edit" style="width:100%;min-height:90px;padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--radius-md);font-family:var(--font);font-size:13px;color:var(--text);background:var(--bg);">${escHtml(h.nota || '')}</textarea>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn" onclick="closeDetail()">Sluiten</button>
+      <button class="btn" onclick="openEdit('${id}');closeDetail()">Bewerken</button>
+      <button class="btn primary" onclick="saveNota('${id}')">Notities opslaan</button>
+    </div>`;
+  document.getElementById('detail-modal').style.display = 'block';
+}
+
+function closeDetail(e) {
+  if (!e || e.target.classList.contains('modal-bg')) document.getElementById('detail-modal').style.display = 'none';
+}
+
+function saveNota(id) {
+  const i = huizen.findIndex(x => x.id === id);
+  huizen[i].nota = document.getElementById('nota-edit').value;
+  save(); render();
+  document.getElementById('detail-modal').style.display = 'none';
+}
+
+function changeStatus(id, status) {
+  const i = huizen.findIndex(x => x.id === id);
+  huizen[i].status = status;
+  save(); render();
+  openDetail(id);
+}
+
+function setScore(id, score) {
+  const i = huizen.findIndex(x => x.id === id);
+  huizen[i].score = huizen[i].score === score ? 0 : score;
+  save(); render();
+  openDetail(id);
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+render();
+</script>
+</body>
+</html>
